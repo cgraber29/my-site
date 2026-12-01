@@ -6,40 +6,29 @@ class dag(daft.PGM):
     def __init__(self, *args, **kwargs):
         daft.PGM.__init__(self, *args, **kwargs)
 
-    obsNode = partialmethod(daft.PGM.add_node, scale=1.5, aspect=2.6, fontsize=11,
-                            plot_params={"facecolor": "aliceblue"})
+    latNode = partialmethod(daft.PGM.add_node, scale=1.3, aspect=2.4,
+                            fontsize=10, plot_params={"facecolor": "aliceblue"})
+    detNode = partialmethod(daft.PGM.add_node, aspect=5.4, fontsize=9.25,
+                            alternate=True, plot_params={"facecolor": "aliceblue"})
+    decNode = partialmethod(daft.PGM.add_node, scale=1.3, aspect=2.4, fontsize=10,
+                            shape="rectangle", plot_params={"facecolor": "lightyellow"})
 
-X = "X\n(the choice)"
-Z = "Z\n(third variable)"
-Y = "Y\n(the outcome)"
-MAYBE = {"ec": "gray", "fc": "gray"}
+pgm = dag(dpi=150, alternate_style="outer")
+pgm.detNode("w0", "Initial Wealth\n" + r"$W_0$ = buy-in", 1.0, 2.6,
+            scale=1.5, aspect=3.4)
+pgm.decNode("f", "Stake Fraction $f$\n(decision: one of the candidates)", 5.6, 2.6,
+            scale=1.5, aspect=4.4)
+pgm.latNode("coin", "Coin Flip in Year $t$\n" + r"$C_t \sim Bernoulli(0.5)$",
+            0.6, 1, scale=1.6, aspect=3.8)
+pgm.detNode("wt", "Wealth after Year $t$\n"
+            + r"$W_t = W_{t-1}(1 + u f)$ if $C_t{=}1$, $W_{t-1}(1 - d f)$ if $C_t{=}0$",
+            4.9, 1, scale=1.6, aspect=6.4)
+pgm.add_edge("w0", "wt")
+pgm.add_edge("f", "wt")
+pgm.add_edge("coin", "wt")
+pgm.add_plate([-1.5, 0.35, 9.4, 1.3], label=r"$t = 1, \ldots, N$", shift=-0.1)
+pgm.render()
 
-def draw(name, nodes, edges):
-    pgm = dag(dpi=150)
-    for key, label, x, y in nodes:
-        pgm.obsNode(key, label, x, y)
-    for a, b, *style in edges:
-        pgm.add_edge(a, b, plot_params=style[0] if style else {})
-    pgm.render()
-    pgm.savefig(f"public/images/causality/{name}.png", dpi=300, facecolor="white")
-    print(f"saved public/images/causality/{name}.png")
-
-os.makedirs("public/images/causality", exist_ok=True)
-
-# Fork: Z is a common cause. The gray arrow is "maybe": X may or may not
-# also affect Y directly, and stratifying by Z is how you find out.
-draw("fork",
-     [("z", Z, 3.1, 2.4), ("x", X, 0.9, 0.8), ("y", Y, 5.3, 0.8)],
-     [("z", "x"), ("z", "y"), ("x", "y", MAYBE)])
-# Pipe: Z is how X works.
-draw("pipe",
-     [("x", X, 0.9, 1.5), ("z", Z, 3.4, 1.5), ("y", Y, 5.9, 1.5)],
-     [("x", "z"), ("z", "y")])
-# Collider: Z is a common effect of X and Y.
-draw("collider",
-     [("x", X, 0.9, 2.4), ("y", Y, 5.3, 2.4), ("z", Z, 3.1, 0.8)],
-     [("x", "z"), ("y", "z")])
-# Direct: X affects Y, and Z is a bystander with no arrows.
-draw("direct",
-     [("x", X, 0.9, 0.8), ("y", Y, 5.3, 0.8), ("z", Z, 3.1, 2.4)],
-     [("x", "y")])
+os.makedirs("public/images", exist_ok=True)
+pgm.savefig("public/images/dag.png", dpi=300, facecolor="white")
+print("saved public/images/dag.png")
