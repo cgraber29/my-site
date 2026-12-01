@@ -49,7 +49,18 @@ function classifyStructure(
   naive: number,
   stratified: number
 ): Structure | null {
-  return null;
+  if (facts.zTiming === "before-x" && facts.zInfluencesX === true) {
+    return "fork";
+  }
+  const naiveReal = Math.abs(naive) >= VISIBLE;
+  const stratifiedReal = Math.abs(stratified) >= VISIBLE;
+  if (naiveReal && !stratifiedReal) {
+    return "pipe";
+  }
+  if (!naiveReal && stratifiedReal) {
+    return "collider";
+  }
+  return "direct";
 }
 
 export async function POST(req: Request) {
